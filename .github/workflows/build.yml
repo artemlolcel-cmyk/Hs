@@ -1,0 +1,35 @@
+name: Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Unpack project
+        run: unzip -q project.zip -d proj
+
+      - name: Build patches
+        working-directory: proj
+        run: |
+          chmod +x gradlew
+          ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" proj/patches/build/libs/patches-*.mpp \
+            --title "Anixart patches v1.0.${{ github.run_number }}" \
+            --notes "Remove Kodik ads"
